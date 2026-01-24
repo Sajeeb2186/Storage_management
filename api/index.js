@@ -35,11 +35,17 @@ const connectDB = async () => {
   }
 };
 
-// Middleware
+// Middleware - CORS must be configured properly for serverless
 app.use(cors({
-  origin: CORS_ORIGIN,
+  origin: '*', // Allow all origins
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
   credentials: true,
 }));
+
+// Handle preflight requests
+app.options('*', cors());
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
