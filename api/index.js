@@ -1,0 +1,88 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const morgan = require('morgan');
+const mongoose = require('mongoose');
+const routes = require('../routes');
+const errorHandler = require('../middleware/errorHandler');
+const notFound = require('../middleware/notFound');
+const { NODE_ENV, CORS_ORIGIN } = require('../config/constants');
+
+// Initialize Express app
+const app = express();
+
+// Database connection with caching for serverless
+let cachedDb = null;
+
+const connectDB = async () => {
+  if (cachedDb && mongoose.connection.readyState === 1) {
+    console.log('Using cached database connection');
+    return cachedDb;
+  }
+
+  try {
+    const conn = await mongoose.connect(process.env.MONGODB_URI, {
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 45000,
+    });
+    
+    cachedDb = conn;
+    console.log(`MongoDB Connected: ${conn.connection.host}`);
+    return cachedDb;
+  } catch (error) {
+    console.error(`Database connection error: ${error.message}`);
+    throw error;
+  }
+};
+
+// Middleware
+app.use(cors({
+  origin: CORS_ORIGIN,
+  credentials: true,
+}));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Logging middleware
+if (NODE_ENV === 'development') {
+  app.use(morgan('dev'));
+}
+
+// Health check route
+app.get('/', (req, res) => {
+  res.json({
+    success: true,
+    message: 'Storage Management System API',
+    version: '1.0.0',
+    timestamp: new Date().toISOString(),
+    environment: NODE_ENV,
+  });
+});
+
+// API Routes
+routes(app);
+
+// Error handling middleware
+app.use(notFound);
+app.use(errorHandler);
+
+// Serverless function handler for Vercel
+module.exports = async (req, res) => {
+  try {
+    // Connect to database
+    await connectDB();
+    
+    // Handle the request with Express app
+    return app(req, res);
+  } catch (error) {
+    console.error('Serverless function error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error',
+      error: error.message
+    });
+  }
+};
+
+// Export app for local development
+module.exports.app = app;

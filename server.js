@@ -11,9 +11,6 @@ const { PORT, NODE_ENV, CORS_ORIGIN } = require('./config/constants');
 // Initialize Express app
 const app = express();
 
-// Connect to MongoDB
-connectDB();
-
 // Middleware
 app.use(cors({
   origin: CORS_ORIGIN,
@@ -34,6 +31,7 @@ app.get('/', (req, res) => {
     message: 'Storage Management System API',
     version: '1.0.0',
     timestamp: new Date().toISOString(),
+    environment: NODE_ENV,
   });
 });
 
@@ -44,9 +42,14 @@ routes(app);
 app.use(notFound);
 app.use(errorHandler);
 
-// Start server
-const server = app.listen(PORT, () => {
-  console.log(`
+// Only start server if not in serverless environment
+if (require.main === module) {
+  // Connect to MongoDB
+  connectDB();
+
+  // Start server
+  const server = app.listen(PORT, () => {
+    console.log(`
 ╔════════════════════════════════════════════════════════════╗
 ║                                                            ║
 ║   Storage Management System API                           ║
@@ -56,14 +59,15 @@ const server = app.listen(PORT, () => {
 ║   Time: ${new Date().toLocaleString()}                    ║
 ║                                                            ║
 ╚════════════════════════════════════════════════════════════╝
-  `);
-});
+    `);
+  });
 
-// Handle unhandled promise rejections
-process.on('unhandledRejection', (err, promise) => {
-  console.log(`Error: ${err.message}`);
-  // Close server & exit process
-  server.close(() => process.exit(1));
-});
+  // Handle unhandled promise rejections
+  process.on('unhandledRejection', (err, promise) => {
+    console.log(`Error: ${err.message}`);
+    // Close server & exit process
+    server.close(() => process.exit(1));
+  });
+}
 
 module.exports = app;
