@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 // Use environment variable or default to production API
-const API_URL = process.env.REACT_APP_API_URL || 'https://storage-management-system-1rn99s3q3-sajeeb2186s-projects.vercel.app/api';
+const API_URL = process.env.REACT_APP_API_URL || 'https://storage-management-system-gamma.vercel.app/api';
 
 // Create axios instance
 const api = axios.create({
