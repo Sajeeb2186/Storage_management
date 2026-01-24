@@ -65,6 +65,19 @@ app.get('/', (req, res) => {
   });
 });
 
+// API health check
+app.get('/api', (req, res) => {
+  res.json({
+    success: true,
+    message: 'API is running',
+    endpoints: {
+      auth: '/api/auth/*',
+      folders: '/api/folders/*',
+      files: '/api/files/*'
+    }
+  });
+});
+
 // API Routes
 routes(app);
 
